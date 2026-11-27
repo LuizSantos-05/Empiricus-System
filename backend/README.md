@@ -20,9 +20,13 @@ Na raiz do projeto, configure as variaveis do arquivo `.env` e suba o banco:
 docker compose up -d mysql
 ```
 
-Depois, dentro deste diretorio, execute:
+Depois, dentro deste diretorio, carregue as variaveis do `.env` da raiz do
+projeto e execute:
 
 ```bash
+set -a
+source ../.env
+set +a
 mvn spring-boot:run
 ```
 
@@ -38,7 +42,7 @@ variaveis de ambiente:
 | `DB_HOST` | Host do MySQL; use `localhost` fora do Docker e `mysql` no Compose |
 | `DB_PORT` | Porta do MySQL; use `3307` fora do Docker e `3306` no Compose |
 | `DB_USER` | Usuario do banco |
-| `DB_PASSWORD` | Senha do banco |
+| `DB_PASSWD` | Senha do banco |
 | `JWT_SECRET` | Chave Base64 usada para assinar os JWTs |
 | `JWT_EXPIRATION_MS` | Tempo de validade do token em milissegundos |
 
@@ -87,8 +91,9 @@ retorna um JWT assinado:
 }
 ```
 
-O token nao e usado para substituir o hash da senha e nao e salvo na tabela de
-usuarios. Ele e uma credencial temporaria para acessar a API.
+O token nao e usado para substituir o hash da senha e nao e salvo em texto
+plano. Para permitir revogacao, o backend salva na tabela `user_sessions`
+somente o hash SHA-256 do token, junto com a validade e o estado da sessao.
 
 ### Validacao do token
 
@@ -101,18 +106,140 @@ Authorization: Bearer <token>
 ```
 
 O filtro JWT verifica a assinatura, a expiracao, o usuario associado e se ele
-continua ativo. Rotas diferentes de cadastro e login exigem autenticacao.
+continua ativo, alem de conferir a sessao persistida e o hash do token. Rotas
+diferentes de cadastro e login exigem autenticacao.
+
+### Gerenciamento de sessoes
+
+Todas as rotas abaixo exigem `Authorization: Bearer <token>`:
+
+| Metodo | Rota | Acao |
+|---|---|---|
+| `GET` | `/api/auth/sessions` | Lista as sessoes ativas do usuario e identifica a atual |
+| `DELETE` | `/api/auth/sessions/{sessionId}` | Revoga uma sessao pertencente ao usuario |
+| `POST` | `/api/auth/logout` | Revoga a sessao do token atual |
+| `POST` | `/api/auth/logout-all` | Revoga todas as sessoes ativas do usuario |
+
+O token da sessao atual deixa de funcionar assim que for revogado.
+
+## Tratamento de erros
+
+As falhas da API retornam um JSON padronizado com `status` e `message`. Erros de
+validacao e requisicoes malformadas retornam `400`; autenticacao e autorizacao
+retornam `401` e `403`; recursos inexistentes retornam `404`; conflitos com
+restricoes de dados retornam `409`. Falhas inesperadas retornam uma mensagem
+generica `500`, enquanto os detalhes tecnicos ficam restritos aos logs do servidor.
+
+## Gerenciamento de mesas
+
+As rotas abaixo exigem um JWT no cabecalho `Authorization: Bearer <token>` e
+um vinculo ativo do usuario com o restaurante (`user_restaurants`). As rotas
+de leitura, atualizacao e remocao recebem `restaurantId` como query parameter
+para manter o isolamento entre restaurantes.
+
+| Metodo | Rota | Acao |
+|---|---|---|
+| `GET` | `/api/mesas?restaurantId={id}` | Lista mesas ativas do restaurante |
+| `GET` | `/api/mesas/{id}?restaurantId={id}` | Consulta uma mesa |
+| `GET` | `/api/mesas/quantidade?restaurantId={id}` | Conta mesas ativas |
+| `POST` | `/api/mesas` | Cadastra uma mesa |
+| `PUT` | `/api/mesas/{id}?restaurantId={id}` | Atualiza capacidade e/ou status |
+| `DELETE` | `/api/mesas/{id}?restaurantId={id}` | Remove uma mesa |
+
+O cadastro recebe `restaurantId`, `tableNumber`, `capacidade` e `status`. A
+capacidade deve ser entre 1 e 65535; o status aceita `LIVRE`, `OCUPADO`,
+`RESERVADO` ou `EM_ESPERA`. A resposta contém `id`, `status` e `capacidade`.
+Na atualizacao, os campos omitidos permanecem inalterados. Uma mesa ausente
+retorna `404`; vinculo ausente retorna `403`; conflito com registros
+relacionados ou numero de mesa duplicado retorna `409`.
+
+O esquema preexistente tambem exige `table_number` e associa cada mesa a um
+restaurante. O script `../database/init/008_extend_table_status.sql` amplia o
+ENUM no MySQL mantendo os status ja existentes. Em bancos cujo volume ja foi
+inicializado, aplique esse script manualmente antes de executar a nova versao.
+
+O Flutter atual nao possui uma tela de gerenciamento de mesas; por isso, esta
+implementacao disponibiliza a API sem alterar a interface existente.
+
+## Gerenciamento da fila de espera
+
+O modulo permite cadastrar pessoas aguardando uma mesa e mantem uma sequencia
+continua de atendimento por restaurante. Os dados persistidos sao:
+
+| Campo | Tipo | Regras |
+|---|---|---|
+| `posicao` | inteiro | Controlado pelo backend; inicia em 1 e nao possui lacunas |
+| `nome` | texto | Obrigatorio, com ate 150 caracteres |
+| `quantidadePessoas` | inteiro | Obrigatorio e positivo, ate 65535 |
+| `telefone` | texto | Obrigatorio, com ate 30 caracteres |
+| `email` | texto | Obrigatorio, formato de e-mail valido |
+
+As rotas abaixo exigem JWT e vinculo ativo do usuario autenticado com o
+restaurante informado por `restaurantId`.
+
+| Metodo | Rota | Acao |
+|---|---|---|
+| `GET` | `/api/fila-espera?restaurantId={id}` | Lista a fila em ordem de atendimento |
+| `POST` | `/api/fila-espera?restaurantId={id}` | Adiciona uma pessoa ao final da fila |
+| `PUT` | `/api/fila-espera/{id}?restaurantId={id}` | Atualiza dados sem alterar a posicao |
+| `DELETE` | `/api/fila-espera/{id}?restaurantId={id}` | Remove uma pessoa e reorganiza a fila |
+
+O alias `/api/waitlist` disponibiliza os mesmos metodos e regras.
+
+Exemplo de cadastro:
+
+```json
+{
+  "nome": "Maria Silva",
+  "quantidadePessoas": 4,
+  "telefone": "(45) 99999-9999",
+  "email": "maria@example.com"
+}
+```
+
+A API tambem aceita os aliases `name`, `partySize`, `phone` e `emailContato`
+para interoperabilidade. A resposta usa os nomes:
+
+```json
+{
+  "id": 12,
+  "posicao": 3,
+  "nome": "Maria Silva",
+  "quantidadePessoas": 4,
+  "telefone": "(45) 99999-9999",
+  "email": "maria@example.com"
+}
+```
+
+Os cadastros sao realizados dentro de transacoes e todas as operacoes de
+criacao, atualizacao e remocao bloqueiam pessimisticamente a linha do
+restaurante no MySQL. Isso serializa alteracoes da fila entre requisicoes e
+entre instancias da aplicacao antes que as posicoes sejam calculadas ou
+reorganizadas. A criacao usa a ultima posicao validada e a remocao recalcula
+sequencialmente as posicoes restantes dentro da mesma transacao.
+
+Uma chave unica em `(restaurant_id, position)` reforca a integridade no banco.
+Durante a reorganizacao, todas as posicoes sao deslocadas temporariamente antes
+de receberem novamente a sequencia 1, 2, 3, evitando colisao com a unicidade.
+Requisicoes concorrentes, edicoes preservam a posicao, dados invalidos retornam
+`400`, acesso sem vinculo ativo retorna `403`, registros inexistentes retornam
+`404` e conflitos de integridade retornam `409`.
 
 ## Estrutura atual
 
 - `AuthController`: endpoints HTTP de cadastro, login e usuario autenticado.
-- `AuthService`: regras de cadastro, comparacao de senha e emissao de token.
+- `AuthService`: regras de cadastro e comparacao de senha.
+- `SessionController`: endpoints para listar e revogar sessoes.
+- `SessionService`: emissao, validacao e revogacao de sessoes.
+- `UserSession` e `UserSessionRepository`: persistencia das sessoes e dos hashes de token.
 - `User`: entidade JPA correspondente a tabela `users`.
 - `UserRepository`: consultas de usuario por email.
 - `JwtService`: criacao e validacao de tokens JWT.
 - `JwtAuthenticationFilter`: leitura do header `Authorization`.
 - `SecurityConfig`: regras de seguranca e codificador BCrypt.
 - `AuthDtos`: objetos de entrada e saida da API.
+- `MesaController`, `MesaService`, `MesaRepository` e `Mesa`: API e persistencia
+  das mesas, com verificacao de vinculo ao restaurante autenticado.
 
 ## Modulos planejados
 
