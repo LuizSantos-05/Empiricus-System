@@ -21,10 +21,11 @@ public final class MesaDtos {
     }
 
     public record UpdateRequest(
+            @Size(max = 30) String tableNumber,
             @Min(1) @Max(65535) Integer capacidade,
             StatusMesa status) {
     }
 
-    public record Response(Long id, StatusMesa status, Integer capacidade) {
+    public record Response(Long id, String tableNumber, StatusMesa status, Integer capacidade) {
     }
 }

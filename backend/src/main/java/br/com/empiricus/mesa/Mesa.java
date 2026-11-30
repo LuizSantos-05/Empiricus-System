@@ -77,6 +77,10 @@ public class Mesa {
         return capacity;
     }
 
+    public String getTableNumber() {
+        return tableNumber;
+    }
+
     // Retorna a situação atual da mesa.
 
     public StatusMesa getStatus() {
@@ -86,7 +90,10 @@ public class Mesa {
     // Atualiza a capacidade e/ou a situação da mesa apenas quando os
     // respectivos valores informados não forem nulos.
 
-    public void update(Integer capacity, StatusMesa status) {
+    public void update(String tableNumber, Integer capacity, StatusMesa status) {
+        if (tableNumber != null) {
+            this.tableNumber = tableNumber;
+        }
         if (capacity != null) {
             this.capacity = capacity;
         }

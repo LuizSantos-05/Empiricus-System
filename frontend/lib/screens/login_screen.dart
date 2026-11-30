@@ -19,6 +19,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _loading = false;
+  String? _erro;
 
   @override
   void dispose() {
@@ -27,10 +29,23 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _entrar() {
-    if (_formKey.currentState?.validate() ?? false) {
-      Navigator.pushReplacementNamed(context, AppRoutes.home);
+  Future<void> _entrar() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _loading = true;
+      _erro = null;
+    });
+    final erro = await widget.controller.login(
+      _emailController.text,
+      _passwordController.text,
+    );
+    if (!mounted) return;
+    setState(() => _loading = false);
+    if (erro != null) {
+      setState(() => _erro = erro);
+      return;
     }
+    Navigator.pushReplacementNamed(context, AppRoutes.home);
   }
 
   @override
@@ -141,8 +156,17 @@ class _LoginScreenState extends State<LoginScreen> {
                             onFieldSubmitted: (_) => _entrar(),
                           ),
                           const SizedBox(height: 22),
+                          if (_erro != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Text(
+                                _erro!,
+                                style: TextStyle(color: colors.error),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
                           FilledButton(
-                            onPressed: _entrar,
+                            onPressed: _loading ? null : _entrar,
                             style: FilledButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 15),
                             ),

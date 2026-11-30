@@ -75,7 +75,7 @@ public class MesaService {
             MesaDtos.UpdateRequest request,
             User user) {
         validarAcesso(restaurantId, user);
-        if (request.capacidade() == null && request.status() == null) {
+        if (request.tableNumber() == null && request.capacidade() == null && request.status() == null) {
             // Trata uma atualizacao sem nenhum campo para modificar.
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Informe a capacidade ou o status para atualizar");
@@ -83,6 +83,7 @@ public class MesaService {
 
         Mesa mesa = buscarMesa(restaurantId, id);
         mesa.update(
+                request.tableNumber() == null ? null : request.tableNumber().trim(),
                 request.capacidade(),
                 request.status());
         return toResponse(mesaRepository.save(mesa));
@@ -130,6 +131,7 @@ public class MesaService {
     private MesaDtos.Response toResponse(Mesa mesa) {
         return new MesaDtos.Response(
                 mesa.getId(),
+                mesa.getTableNumber(),
                 mesa.getStatus(),
                 mesa.getCapacity());
     }

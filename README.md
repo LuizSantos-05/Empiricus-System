@@ -157,3 +157,43 @@ Após a configuração inicial:
 - Não envie senhas, tokens ou outros segredos ao Git.
 - Mantenha este README atualizado quando os procedimentos de instalação mudarem.
 - Não execute comandos que removam volumes ou dados sem verificar suas consequências.
+
+## 11. Integração entre frontend e backend
+
+A versão atual conecta o Flutter à API REST do Spring Boot.
+
+### Frontend
+
+- A tela de login autentica o usuário pela rota `POST /api/auth/login`.
+- A aplicação envia o token JWT no cabeçalho `Authorization: Bearer <token>` nas chamadas protegidas.
+- Foi criado o serviço HTTP em `frontend/lib/services/api_service.dart`.
+- Foram adicionadas a dependência `http` e as configurações necessárias no `pubspec.yaml`.
+- O fluxo de login, mesas e fila foi integrado no controlador `frontend/lib/controllers/sistema_controller.dart`.
+- Mesas são carregadas pela API, criadas, atualizadas e excluídas pelo backend.
+- Entradas da fila são carregadas, criadas e excluídas pela API.
+- A tela mantém os dados simulados como fallback durante os testes do Flutter.
+
+### Backend
+
+- Foi configurado CORS para permitir chamadas da aplicação Flutter ao backend.
+- A resposta das mesas passou a incluir `tableNumber`, além de `id`, `status` e `capacidade`.
+- O DTO de atualização das mesas passou a aceitar `tableNumber`.
+- A entidade e o serviço de mesas foram ajustados para persistir e converter o número da mesa.
+- A integração usa o restaurante com `restaurantId = 1` no frontend.
+
+### Reservas
+
+Os dados de reservas continuam sendo locais no frontend. O backend ainda não possui endpoints para gerenciamento de reservas ou vínculos entre reservas e mesas.
+
+### Validação
+
+As principais verificações realizadas foram:
+
+```bash
+cd frontend
+flutter analyze
+flutter test
+
+cd ../backend
+mvn test
+```
