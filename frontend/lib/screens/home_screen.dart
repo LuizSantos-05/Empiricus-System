@@ -317,20 +317,46 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              if (_controller.modoEdicaoMesas) ...[
-                OutlinedButton.icon(
-                  onPressed: _adicionarMesa,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Nova Mesa'),
-                ),
-                const SizedBox(width: 8),
-              ],
               FilledButton.tonal(
                 onPressed: _controller.alternarModoEdicaoMesas,
-                child: Text(
-                  _controller.modoEdicaoMesas
-                      ? 'CONCLUIR EDIÇÃO'
-                      : 'EDITAR MESAS',
+                style: FilledButton.styleFrom(
+                  elevation: 3,
+                  minimumSize: const Size(96, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _controller.modoEdicaoMesas
+                          ? Icons.check
+                          : Icons.edit_outlined,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(_controller.modoEdicaoMesas ? 'Concluir' : 'Edição'),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: 'Adicionar mesa',
+                child: SizedBox.square(
+                  dimension: 44,
+                  child: FilledButton.tonal(
+                    onPressed: _adicionarMesa,
+                    style: FilledButton.styleFrom(
+                      elevation: 3,
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: const Icon(Icons.add),
+                  ),
                 ),
               ),
             ],

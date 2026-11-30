@@ -60,7 +60,9 @@ void main() {
     );
   });
 
-  testWidgets('modo de edição adiciona e exclui uma mesa', (tester) async {
+  testWidgets('botão + adiciona mesa e edição permite excluí-la', (
+    tester,
+  ) async {
     await tester.pumpWidget(const EmpiricusApp());
     await tester.enterText(
       find.byType(TextFormField).at(0),
@@ -70,15 +72,15 @@ void main() {
     await tester.tap(find.text('ENTRAR'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('EDITAR MESAS'));
-    await tester.pumpAndSettle();
-    expect(find.text('CONCLUIR EDIÇÃO'), findsOneWidget);
-
-    await tester.tap(find.text('Nova Mesa'));
+    await tester.tap(find.byTooltip('Adicionar mesa'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('ADICIONAR'));
     await tester.pumpAndSettle();
     expect(find.text('Mesa 11'), findsOneWidget);
+
+    await tester.tap(find.text('Edição'));
+    await tester.pumpAndSettle();
+    expect(find.text('Concluir'), findsOneWidget);
 
     final botaoExcluir = find.byTooltip('Excluir mesa 11');
     await tester.ensureVisible(botaoExcluir);
@@ -100,7 +102,7 @@ void main() {
     await tester.tap(find.text('ENTRAR'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('EDITAR MESAS'));
+    await tester.tap(find.text('Edição'));
     await tester.pumpAndSettle();
     final mesa = find.text('Mesa 1');
     await tester.ensureVisible(mesa);

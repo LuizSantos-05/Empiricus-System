@@ -172,6 +172,7 @@ A versão atual conecta o Flutter à API REST do Spring Boot.
 - Mesas são carregadas pela API, criadas, atualizadas e excluídas pelo backend.
 - Entradas da fila são carregadas, criadas e excluídas pela API.
 - A tela mantém os dados simulados como fallback durante os testes do Flutter.
+- No mapa de mesas, o botão quadrado “+” abre o cadastro de mesa diretamente; o botão “Edição” ativa a edição de mesas livres e ocupadas. Os controles têm elevação/sombra para ficarem visualmente separados.
 
 ### Backend
 

@@ -257,7 +257,6 @@ class SistemaController extends ChangeNotifier {
   }
 
   String? adicionarMesa({required int numero, required int capacidade}) {
-    if (!_modoEdicaoMesas) return 'Ative a edição das mesas primeiro.';
     if (numero < 1 || capacidade < 1) {
       return 'Número e capacidade devem ser maiores que zero.';
     }
