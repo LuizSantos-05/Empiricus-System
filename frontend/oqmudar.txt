@@ -1,0 +1,2 @@
+no botão de edição tem q fazer ele quadrado, e coloca tipo uma sombra separando "Edição" e um "+"
+ Porque daí você clica no + pra já adicionar direto e em edição pra editar as mesas ativas
