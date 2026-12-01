@@ -31,6 +31,9 @@ public class FilaEspera {
     @Column(nullable = false, length = 190)
     private String email;
 
+    @Column(length = 30)
+    private String whatsapp;
+
     @Column(name = "party_size", nullable = false, columnDefinition = "SMALLINT UNSIGNED")
     private Integer quantidadePessoas;
 
