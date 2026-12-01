@@ -17,10 +17,18 @@ class ApiService {
   final String baseUrl;
   String? token;
 
-  Map<String, String> get _headers => {
-    'Content-Type': 'application/json',
-    if (token != null) 'Authorization': 'Bearer $token',
-  };
+  Map<String, String> get _headers {
+    print('========== DEBUG API ==========');
+    print('Token existe: ${token != null}');
+    print('Token vazio: ${token?.isEmpty ?? true}');
+    print('Authorization será enviado: ${token != null && token!.isNotEmpty}');
+    print('================================');
+
+    return {
+      'Content-Type': 'application/json',
+      if (token != null && token!.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+  }
 
   Future<String> login(String email, String password) async {
     final response = await http.post(
@@ -129,10 +137,15 @@ class ApiService {
   }
 
   Future<List<dynamic>> _getList(String path) async {
+    print('DEBUG GET: $baseUrl$path');
+    print('DEBUG HEADERS: ${_headers.keys.toList()}');
     final response = await http.get(
       Uri.parse('$baseUrl$path'),
       headers: _headers,
     );
+    print('DEBUG STATUS: ${response.statusCode}');
+    print('DEBUG RESPONSE URL: ${response.request?.url}');
+
     final body = _decode(response);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(

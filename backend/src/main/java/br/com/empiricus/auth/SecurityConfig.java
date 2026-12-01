@@ -26,41 +26,68 @@ public class SecurityConfig {
             HttpSecurity http,
             JwtAuthenticationFilter jwtAuthenticationFilter,
             ApiSecurityExceptionHandler apiSecurityExceptionHandler) throws Exception {
+
         return http
-            // A API usa JWT e nao depende de cookies de sessao, portanto CSRF nao se aplica aqui.
                 .csrf(csrf -> csrf.disable())
-                .cors(cors -> {})
-            // Cada requisicao precisa apresentar seu proprio token.
+
+                // Associa explicitamente a configuracao CORS ao Spring Security.
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
                 .authorizeHttpRequests(authorize -> authorize
-                // Somente cadastro e login sao publicos.
-                    .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+
+                        // Permite requisicoes de preflight do navegador.
+                        .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
+
+                        // Somente login permanece publico.
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register",
+                                "/api/auth/login")
+                        .permitAll()
+
                         .anyRequest().authenticated())
+
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(apiSecurityExceptionHandler)
                         .accessDeniedHandler(apiSecurityExceptionHandler))
-            // Valida o JWT antes das regras de autorizacao do Spring Security.
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+
+                .addFilterBefore(
+                        jwtAuthenticationFilter,
+                        UsernamePasswordAuthenticationFilter.class)
+
                 .build();
     }
 
     @Bean
     PasswordEncoder passwordEncoder() {
-        // BCrypt e apropriado para senhas porque e lento e resistente a ataques de forca bruta.
+        // BCrypt e apropriado para senhas porque e lento e resistente a ataques de
+        // forca bruta.
         return new BCryptPasswordEncoder();
     }
 
     @Bean
-    org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
-        org.springframework.web.cors.CorsConfiguration configuration =
-                new org.springframework.web.cors.CorsConfiguration();
-        configuration.setAllowedOrigins(java.util.List.of("*"));
-        configuration.setAllowedMethods(
-                java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(java.util.List.of("*"));
-        org.springframework.web.cors.UrlBasedCorsConfigurationSource source =
-                new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
+    CorsConfigurationSource corsConfigurationSource() {
+
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        // Origens utilizadas pelo frontend durante o desenvolvimento.
+        configuration.setAllowedOrigins(List.of(
+                "http://localhost:8081",
+                "http://127.0.0.1:8081"));
+
+        configuration.setAllowedMethods(List.of(
+                "GET", "POST", "PUT", "DELETE", "OPTIONS"));
+
+        configuration.setAllowedHeaders(List.of(
+                "Content-Type", "Authorization"));
+
+        configuration.setAllowCredentials(false);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+
         source.registerCorsConfiguration("/api/**", configuration);
+
         return source;
     }
+
 }
